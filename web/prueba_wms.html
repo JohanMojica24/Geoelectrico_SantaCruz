@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba WMS - GeoServer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  #mapa { height: 100%; }
+</style>
+</head>
+<body>
+<div id="mapa"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Desde el navegador del PC (host) GeoServer se ve por el puerto reenviado 8082
+var GEOSERVER = 'http://localhost:8082/geoserver/geoelectrico/wms';
+
+var mapa = L.map('mapa').setView([6.2984, -75.5541], 15);
+
+var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; OpenStreetMap'
+}).addTo(mapa);
+
+var infra = L.tileLayer.wms(GEOSERVER, {
+  layers: 'geoelectrico:infra_santacruz',
+  format: 'image/png', transparent: true, version: '1.1.1'
+}).addTo(mapa);
+
+var reportes = L.tileLayer.wms(GEOSERVER, {
+  layers: 'geoelectrico:v_reporte',
+  format: 'image/png', transparent: true, version: '1.1.1'
+});
+
+L.control.layers({ 'OpenStreetMap': osm },
+  { 'Infraestructura eléctrica': infra, 'Reportes (WMS)': reportes }).addTo(mapa);
+</script>
+</body>
+</html>
