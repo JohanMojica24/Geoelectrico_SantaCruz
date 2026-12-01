@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+	
+	<title>3 Ejemplo Leaflet</title>
+	<link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+	<script src="lib/leaflet/leaflet.js"></script>
+	
+</head>
+<body>
+
+<div id="mapid" style="width: 600px; height: 400px;">
+</div>
+
+<script>
+
+	var mymap = L.map('mapid').setView([3.42335,-76.52086], 13);
+
+	var wmsLayer = L.tileLayer.wms('https://ws-idesc.cali.gov.co/geoserver/wms?', 
+	{
+		layers: 'idesc:mc_manzanas',
+		attribution: 'Creditos de la capa'
+	});
+
+	wmsLayer.addTo(mymap);
+	
+	
+	L.marker([3.44420 , -76.47892 ]).addTo(mymap).bindPopup("<b>Hola Clase</b><br />Esta es una ventana Emergente !!.").openPopup();
+	
+	L.circle([3.41447,-76.54266], 500, {
+		color: 'red',
+		fillColor: '#f03',
+		fillOpacity: 0.5
+	}).addTo(mymap).bindPopup("Esto es un circulo !!.");
+	
+	
+
+</script>
+
+</body>
+</html>

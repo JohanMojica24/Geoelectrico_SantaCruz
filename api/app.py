@@ -10,6 +10,8 @@ import datetime
 import decimal
 import os
 import re
+import json
+import redis as redis_lib
 
 import bcrypt
 import jwt
@@ -493,6 +495,54 @@ def admin_eliminar_rango():
     r = db("SELECT fn_eliminar_reportes_rango(%s::date, %s::date) AS n", (desde, hasta), "one")
     return jsonify(ok=True, eliminados=r["n"])
 
+@app.get("/api/admin/cuadrillas")
+@admin_only
+def admin_cuadrillas():
+    """Devuelve las posiciones en vivo de las cuadrillas desde Tile38."""
+    try:
+        t38 = redis_lib.Redis(host="localhost", port=9851, decode_responses=True)
+        res = t38.execute_command("SCAN", "cuadrillas")
+        items = res[1] if len(res) > 1 else []
+        salida = []
+        for it in items:
+            cid = it[0]
+            geom = json.loads(it[1]) if isinstance(it[1], str) else it[1]
+            campos = t38.execute_command("GET", "cuadrillas", cid, "WITHFIELDS")
+            en_geo = 0
+            if len(campos) > 1 and isinstance(campos[1], list):
+                for i in range(0, len(campos[1]), 2):
+                    if campos[1][i] == "en_geocerca":
+                        en_geo = int(campos[1][i + 1])
+            lon, lat = geom["coordinates"]
+            salida.append({"id": cid, "lon": lon, "lat": lat, "en_geocerca": bool(en_geo)})
+        return jsonify(salida)
+    except Exception:
+        return jsonify([])
+
+@app.post("/api/admin/reportes/<int:rid>/despachar")
+@admin_only
+def admin_despachar_cuadrilla(rid):
+    """Consulta en Tile38 la cuadrilla más cercana al reporte, la despacha y marca el reporte ASIGNADO."""
+    rep = db("SELECT id, lon, lat, categoria FROM v_reporte_api WHERE id=%s", (rid,), "one")
+    if not rep:
+        raise ApiError("Reporte no encontrado", 404)
+    try:
+        t38 = redis_lib.Redis(host="localhost", port=9851, decode_responses=True)
+        cercanas = t38.execute_command("NEARBY", "cuadrillas", "DISTANCE", "POINT", rep["lat"], rep["lon"], 5000)
+        items = cercanas[1] if len(cercanas) > 1 else []
+        if not items:
+            raise ApiError("No hay cuadrillas activas en Tile38", 400)
+        cid, dist = items[0][0], round(float(items[0][1]), 1)
+        # Registrar destino en Tile38
+        t38.execute_command("SET", "destinos", cid, "FIELD", "reporte_id", rid, "POINT", rep["lat"], rep["lon"])
+        # Cambiar estado del reporte a ASIGNADO en PostgreSQL
+        db("SELECT fn_cambiar_estado(%s::integer, 'ASIGNADO', %s::integer, %s::text)",
+           (rid, g.user["id"], f"Despachada {cid} (a {dist} m por Tile38)"), None)
+        return jsonify(ok=True, cuadrilla=cid, distancia_m=dist)
+    except ApiError:
+        raise
+    except Exception as e:
+        raise ApiError(f"Error en despacho tiempo real: {e}", 500)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

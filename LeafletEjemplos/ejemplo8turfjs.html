@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<title>Ejemplo 8 con Turf.js - Buffer de Sitios de Interés</title>
+	
+	<!-- Estilos y Librería de Leaflet -->
+	<link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+	<script src="lib/leaflet/leaflet.js"></script>
+	
+	<!-- Librería de Turf.js para análisis espacial -->
+	<script src="lib/turf.min.js"></script>
+	
+	<!-- Control de capas agrupadas y EasyButton -->
+	<link rel="stylesheet" href="lib/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.css" />
+	<script src="lib/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.js"></script>
+	
+	<link rel="stylesheet" href="lib/leaflet-easybutton/easy-button.css" />
+	<script src="lib/leaflet-easybutton/easy-button.js"></script>
+
+	<!-- Importar librería JQuery -->
+	<script src="lib/jquery/jquery-3.4.1.js"></script>
+	
+	<style>
+		#mapid {
+			width: 100%;
+			height: 600px;
+		}
+	</style>
+</head>
+<body>
+	
+	<div id="mapid"></div>
+
+<script>
+
+	// 1. Configurar mapa base
+	var basemaps = {
+		Streets: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			maxZoom: 19,
+			attribution: '&copy; OpenStreetMap'
+		})
+	};
+
+	var mymap = L.map('mapid').setView([3.372472, -76.533229], 16);
+	basemaps.Streets.addTo(mymap);
+
+	var capaSitiosGeojson = L.geoJson();
+
+	// 2. Función para cargar sitios e implementar el Buffer con Turf.js
+	function cargarSitiosYBuffers() {
+		$.post("src/funciones.php",
+			{
+				peticion: 'recupera-sitios-interes-geojson'
+			},
+			function(data, status) {
+				console.log("Estado de la petición: " + status);
+				if (status === 'success') {
+					
+					var geojsonSitios = (typeof data === 'string') ? JSON.parse(data) : data;
+
+					// A) Dibujar marcadores de sitios de interés
+					capaSitiosGeojson = L.geoJson(geojsonSitios, {
+						onEachFeature: function(feature, layer) {
+							if (feature.properties && feature.properties.name) {
+								layer.bindPopup('<b>SITIO: </b>' + feature.properties.name);
+							}
+						}
+					}).addTo(mymap);
+
+					// B) Iterar sobre cada punto y generar el Buffer con Turf.js
+					geojsonSitios.features.forEach(function(sitio) {
+						var bufferCalculado = turf.buffer(sitio, 100, { units: 'meters' });
+
+						L.geoJson(bufferCalculado, {
+							style: {
+								color: 'red',
+								fillColor: '#f03',
+								fillOpacity: 0.35,
+								weight: 2
+							}
+						}).bindPopup("<b>Buffer 100m: </b>" + (sitio.properties.name || 'Sitio'))
+						  .addTo(mymap);
+					});
+
+					if (capaSitiosGeojson.getBounds().isValid()) {
+						mymap.fitBounds(capaSitiosGeojson.getBounds());
+					}
+				}
+			}
+		);	
+	}
+
+	// Ejecutar la función al cargar la página
+	cargarSitiosYBuffers();
+
+</script>
+
+</body>
+</html>

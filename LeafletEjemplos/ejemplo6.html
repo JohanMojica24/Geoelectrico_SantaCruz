@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>6 Ejemplo Leaflet</title>
+	<link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+	<script src="lib/leaflet/leaflet.js"></script>
+	
+	<link rel="stylesheet" href="lib/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.css" />
+	<script src="lib/leaflet-groupedlayercontrol/leaflet.groupedlayercontrol.min.js"></script>
+</head>
+<body>
+
+<div id="mapid" style="width: 600px; height: 400px;"></div>
+
+<script>
+	// 1. Definición de Mapas Base
+	var basemaps = {
+		"Callejero (OpenStreetMap)": L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			maxZoom: 19,
+			attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+		}),
+		"Satelital (Esri)": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+			attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+		})
+	};
+
+	// 2. Capa WMS IDESC
+	var wmsLayer = L.tileLayer.wms('https://ws-idesc.cali.gov.co/geoserver/wms?', {
+		layers: 'idesc:mc_comunas',
+		attribution: 'IDESC Cali',
+		format: 'image/png',
+		transparent: true
+	});
+
+	// 3. Inicialización del Mapa
+	var mymap = L.map('mapid', {
+		center: [3.42335, -76.52086],
+		zoom: 13,
+		layers: [basemaps["Callejero (OpenStreetMap)"], wmsLayer]
+	});
+
+	// 4. Elementos Vectoriales
+	var capamarcador = L.marker([3.44420, -76.47892]).addTo(mymap)
+		.bindPopup("<b>Hola Clase</b><br />Esta es una ventana Emergente !!.");
+
+	var capacirculo = L.circle([3.41447, -76.54266], 500, {
+		color: 'red',
+		fillColor: '#f03',
+		fillOpacity: 0.5
+	}).addTo(mymap).bindPopup("Esto es un circulo !!.");
+
+	var capapoligono = L.polygon([
+		[3.45831, -76.51951],
+		[3.44462, -76.50662],
+		[3.4215, -76.5142]
+	]).addTo(mymap).bindPopup("Esto es un Poligono");
+
+	// 5. Agrupamiento de Capas para el Control
+	var groupedOverlays = {
+		"Geometrias Básicas": {
+			"Marcador": capamarcador,
+			"Círculo": capacirculo,
+			"Polígono": capapoligono
+		},
+		"Capas IDESC WMS": {
+			"Comunas": wmsLayer
+		}
+	};
+
+	// 6. Agregar Control de Capas Agrupadas
+	L.control.groupedLayers(basemaps, groupedOverlays).addTo(mymap);
+
+	// 7. Evento Click en el Mapa
+	var popup = L.popup();
+
+	function onMapClick(e) {
+		popup
+			.setLatLng(e.latlng)
+			.setContent("Usted realizó un Click en las coordenadas: " + e.latlng.toString())
+			.openOn(mymap);
+	}
+
+	mymap.on('click', onMapClick);
+</script>
+
+</body>
+</html>

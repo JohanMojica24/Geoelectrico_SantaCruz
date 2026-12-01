@@ -129,6 +129,11 @@
               <span class="input-group-text">Radio buffer (m)</span>
               <input type="number" id="param-radio" class="form-control" value="80" min="10" max="1000">
             </div>
+			<hr class="my-2">
+          <div class="form-check form-switch fw-bold text-success">
+            <input class="form-check-input" type="checkbox" id="chk-cuadrillas">
+            <label class="form-check-label" for="chk-cuadrillas">4. Cuadrillas en Vivo (MQTT + Tile38)</label>
+          </div>
           </div>
         </div>
       </div>
@@ -163,6 +168,9 @@
               </select>
               <input type="text" id="edit-nota" class="form-control form-control-sm mb-2" placeholder="Nota técnica para la bitácora (opcional)...">
               <button type="submit" class="btn btn-primary btn-sm w-100">Guardar Nuevo Estado</button>
+			  <button type="button" id="btn-despachar-cuadrilla" class="btn btn-success btn-sm w-100 mt-2">
+  <i class="bi bi-truck"></i> Despachar Cuadrilla Más Cercana (Tile38)
+</button>
             </form>
 
             <div class="alert alert-info py-1 px-2 mb-2">

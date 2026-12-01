@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+	
+	<title>2 Ejemplo Leaflet</title>
+	<link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+	<script src="lib/leaflet/leaflet.js"></script>
+	
+</head>
+<body>
+
+<div id="mapid" style="width: 600px; height: 400px;">
+</div>
+
+<script>
+
+	var mymap = L.map('mapid').setView([3.42335,-76.52086], 13);
+
+	var wmsLayer = L.tileLayer.wms('http://ws-idesc.cali.gov.co:8081/geoserver/wms?service=WMS&version=1.1.0', 
+	{
+		layers: 'idesc:mc_comunas',
+		attribution: 'Creditos de la capa'
+	});
+
+	wmsLayer.addTo(mymap);
+	
+	
+	L.marker([3.44420 , -76.47892 ]).addTo(mymap).bindPopup("<b>Hola Clase</b><br />Esta es una ventana Emergente !!.").openPopup();
+
+</script>
+
+</body>
+</html>

@@ -384,14 +384,65 @@ async function cargarUsuariosActivos() {
     <tr>
       <td><strong>${idx + 1}</strong></td>
       <td>${u.nombre}<br><small class="text-muted">${u.email}</small></td>
-      <td class="text-end"><span class="badge bg-primary rounded-pill">${u.total}</span></td>
+      <td class="text-end"><span class="badge bg-primary rounded-pill">${u.total ?? u.reportes ?? u.cantidad ?? 0}</span></td>
     </tr>
   `).join('');
 }
+document.getElementById('btn-despachar-cuadrilla').addEventListener('click', async () => {
+  if (!reporteSeleccionadoId) return;
+  try {
+    const res = await apiFetch(`/admin/reportes/${reporteSeleccionadoId}/despachar`, { method: 'POST' });
+    mostrarAlerta(`¡${res.cuadrilla} despachada (a ${res.distancia_m} m)! El reporte pasó a ASIGNADO.`);
+    document.getElementById('chk-cuadrillas').checked = true;
+    document.getElementById('chk-cuadrillas').dispatchEvent(new Event('change'));
+    await seleccionarReporte(reporteSeleccionadoId);
+    await recargarTodo();
+  } catch (err) {
+    mostrarAlerta(err.message, 'danger');
+  }
+});
 
 document.getElementById('btn-adm-filtrar').addEventListener('click', () => { paginaActual = 1; recargarTodo(); });
 document.getElementById('adm-prev').addEventListener('click', () => { if (paginaActual > 1) { paginaActual--; cargarTablaReportes(); } });
 document.getElementById('adm-next').addEventListener('click', () => { paginaActual++; cargarTablaReportes(); });
 document.getElementById('adm-buscar').addEventListener('input', () => { paginaActual = 1; cargarTablaReportes(); });
 
+// =========================================================================
+// CUADRILLAS EN TIEMPO REAL (MQTT + TILE38)
+// =========================================================================
+const capaCuadrillas = L.layerGroup();
+let geocercaVisual = null;
+let timerCuadrillas = null;
+
+async function actualizarCuadrillasRT() {
+  if (!document.getElementById('chk-cuadrillas').checked) return;
+  const lista = await apiFetch('/admin/cuadrillas');
+  capaCuadrillas.clearLayers();
+
+  lista.forEach(c => {
+    const color = c.en_geocerca ? '#dc3545' : '#198754';
+    const icono = L.divIcon({
+      className: 'truck-pin',
+      html: `<div style="background:${color};color:#fff;padding:2px 6px;border-radius:12px;font-size:11px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.5);white-space:nowrap;">🚐 ${c.id}</div>`
+    });
+    L.marker([c.lat, c.lon], { icon: icono })
+      .bindPopup(`<strong>${c.id}</strong><br>Estado: ${c.en_geocerca ? '<span class="text-danger fw-bold">EN ZONA CRÍTICA (Geocerca)</span>' : 'En patrullaje'}`)
+      .addTo(capaCuadrillas);
+  });
+}
+
+document.getElementById('chk-cuadrillas').addEventListener('change', (e) => {
+  if (e.target.checked) {
+    capaCuadrillas.addTo(mapa);
+    geocercaVisual = L.circle([6.2984, -75.5541], {
+      radius: 180, color: '#dc3545', fillColor: '#dc3545', fillOpacity: 0.1, dashArray: '4,4'
+    }).bindTooltip('Geocerca Tile38 (180m)').addTo(mapa);
+    actualizarCuadrillasRT();
+    timerCuadrillas = setInterval(actualizarCuadrillasRT, 2500);
+  } else {
+    clearInterval(timerCuadrillas);
+    mapa.removeLayer(capaCuadrillas);
+    if (geocercaVisual) mapa.removeLayer(geocercaVisual);
+  }
+});
 iniciarAdmin();
